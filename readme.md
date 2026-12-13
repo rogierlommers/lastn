@@ -86,3 +86,7 @@ newest: uid-19
 | `GetElements()` + `d.(YourType)` | `Elements()` |
 | `GetElementsReversed()` | `ElementsReversed()` |
 | `Count()` | `Len()` |
+
+## License
+
+MIT, see [LICENSE](LICENSE).
