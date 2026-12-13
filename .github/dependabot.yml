@@ -4,11 +4,16 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    assignees: [rogierlommers]
+    groups:
+      go-dependencies:
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    assignees: [rogierlommers]
     groups:
       actions:
         patterns: ["*"]
