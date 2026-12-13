@@ -1,62 +1,92 @@
-## tinycache
-a cache package to keep the last n elements of any struct types
+## lastn
+
+[![CI](https://github.com/rogierlommers/lastn/actions/workflows/ci.yml/badge.svg)](https://github.com/rogierlommers/lastn/actions/workflows/ci.yml)
+
+A tiny Go package that keeps the last n elements of any type.
+
+- Fixed size: once full, each `Add` drops the oldest element, in constant time.
+- Type-safe: `Cache[T]` is generic, so no type assertions are needed.
+- Safe for concurrent use.
+- `Elements` and `ElementsReversed` return copies, so later calls to `Add` don't change them.
+
+Requires Go 1.21 or later.
 
 ```
+go get github.com/rogierlommers/lastn
+```
+
+## Example
+
+```go
 package main
 
 import (
 	"fmt"
 	"time"
 
-	"github.com/rogierlommers/tinycache"
+	"github.com/rogierlommers/lastn"
 )
 
-// define your custom struct, you can store everything you want
+// store any type you like
 type download struct {
 	timestamp time.Time
 	uid       string
 }
 
 func main() {
-	// create a cache instance with
-	// a max of 10 elements
-	h := tinycache.NewCache(10)
-
-	// set max number of elements to keep
-	h.SetMaxElements(10)
+	// keep at most 10 downloads
+	c := lastn.New[download](10)
 
 	// add 20 elements
 	for i := 0; i < 20; i++ {
-		element := download{
+		c.Add(download{
 			uid:       fmt.Sprintf("uid-%d", i),
 			timestamp: time.Now(),
-		}
-		h.Add(element)
+		})
 	}
 
-	// now only the last 10 are kept
-	// since we store interfaces, you
-	// should cast them elements back
-	// to the original struct
-	
-	for _, d := range h.GetElements() {
-		fmt.Printf("uid: %s, timestamp: %s\n", d.(download).uid, d.(download).timestamp)
+	// only the last 10 are kept, oldest first
+	for _, d := range c.Elements() {
+		fmt.Printf("uid: %s, timestamp: %s\n", d.uid, d.timestamp)
 	}
 
+	// or newest first
+	newest := c.ElementsReversed()[0]
+	fmt.Println("newest:", newest.uid)
 }
 ```
 
-## output
+## Output
 
 ```
 uid: uid-10, timestamp: 2018-06-18 22:16:28.329057694 +0200 CEST m=+0.000420022
 uid: uid-11, timestamp: 2018-06-18 22:16:28.329058014 +0200 CEST m=+0.000420342
-uid: uid-12, timestamp: 2018-06-18 22:16:28.329058255 +0200 CEST m=+0.000420583
-uid: uid-13, timestamp: 2018-06-18 22:16:28.329058511 +0200 CEST m=+0.000420839
-uid: uid-14, timestamp: 2018-06-18 22:16:28.329058752 +0200 CEST m=+0.000421080
-uid: uid-15, timestamp: 2018-06-18 22:16:28.329058987 +0200 CEST m=+0.000421315
-uid: uid-16, timestamp: 2018-06-18 22:16:28.329059211 +0200 CEST m=+0.000421539
-uid: uid-17, timestamp: 2018-06-18 22:16:28.329059444 +0200 CEST m=+0.000421772
-uid: uid-18, timestamp: 2018-06-18 22:16:28.329059684 +0200 CEST m=+0.000422012
+...
 uid: uid-19, timestamp: 2018-06-18 22:16:28.329059923 +0200 CEST m=+0.000422251
+newest: uid-19
 ```
+
+## API
+
+| Function / method | Description |
+| --- | --- |
+| `New[T](maxElements int) *Cache[T]` | Creates an empty cache. Panics if `maxElements < 1`. |
+| `Add(element T)` | Adds an element, dropping the oldest one if the cache is full. |
+| `Elements() []T` | Copy of the elements, oldest first. |
+| `ElementsReversed() []T` | Copy of the elements, newest first. |
+| `Len() int` | Number of elements currently held. |
+| `MaxElements() int` | The maximum set in `New`. |
+
+## Upgrading from tinycache
+
+| Before | Now |
+| --- | --- |
+| `import "github.com/rogierlommers/tinycache"` | `import "github.com/rogierlommers/lastn"` |
+| `tinycache.NewCache(10)` | `lastn.New[YourType](10)` |
+| `GetElements()` + `d.(YourType)` | `Elements()` |
+| `GetElementsReversed()` | `ElementsReversed()` |
+| `Count()` | `Len()` |
+
+## License
+
+MIT, see [LICENSE](LICENSE).
